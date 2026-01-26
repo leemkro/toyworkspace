@@ -1,39 +1,43 @@
-import db from './db'
-
-interface Todo {
-  id: number
-  title: string
-  completed: number
-  created_at: string
-}
+import { db } from './db'
+import { todos } from '../database/schema'
+import { eq, desc } from 'drizzle-orm'
 
 export const getTodos = () => {
-  const todos = db.prepare('SELECT * FROM todos ORDER BY created_at DESC').all() as Todo[]
+  const result = db.select().from(todos).orderBy(desc(todos.createdAt)).all()
+  
   // completed를 boolean으로 변환
-  return todos.map(todo => ({
+  return result.map(todo => ({
     ...todo,
-    completed: todo.completed === 1
+    completed: todo.completed === 1,
+    createdAt: todo.createdAt ? new Date(todo.createdAt * 1000) : null
   }))
 }
 
 export const addTodo = (title: string) => {
-  const result = db.prepare('INSERT INTO todos (title, completed) VALUES (?, ?)').run(title, 0)
-  const newTodo = db.prepare('SELECT * FROM todos WHERE id = ?').get(result.lastInsertRowid) as Todo
+  const result = db.insert(todos)
+    .values({ title, completed: 0 })
+    .returning()
+    .get()
   
   return {
-    ...newTodo,
-    completed: newTodo.completed === 1
+    ...result,
+    completed: result.completed === 1,
+    createdAt: result.createdAt ? new Date(result.createdAt * 1000) : null
   }
 }
 
 export const updateTodo = (id: number, completed: boolean) => {
-  const result = db.prepare('UPDATE todos SET completed = ? WHERE id = ?').run(completed ? 1 : 0, id)
+  const result = db.update(todos)
+    .set({ completed: completed ? 1 : 0 })
+    .where(eq(todos.id, id))
+    .returning()
+    .get()
   
-  if (result.changes > 0) {
-    const todo = db.prepare('SELECT * FROM todos WHERE id = ?').get(id) as Todo
+  if (result) {
     return {
-      ...todo,
-      completed: todo.completed === 1
+      ...result,
+      completed: result.completed === 1,
+      createdAt: result.createdAt ? new Date(result.createdAt * 1000) : null
     }
   }
   
@@ -41,6 +45,10 @@ export const updateTodo = (id: number, completed: boolean) => {
 }
 
 export const removeTodo = (id: number) => {
-  const result = db.prepare('DELETE FROM todos WHERE id = ?').run(id)
-  return result.changes > 0
+  const result = db.delete(todos)
+    .where(eq(todos.id, id))
+    .returning()
+    .get()
+  
+  return !!result
 }
