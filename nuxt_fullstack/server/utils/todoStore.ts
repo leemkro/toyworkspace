@@ -9,7 +9,7 @@ export const getTodos = () => {
   return result.map(todo => ({
     ...todo,
     completed: todo.completed === 1,
-    createdAt: todo.createdAt ? new Date(todo.createdAt * 1000) : null
+    createdAt: todo.createdAt ? new Date(Number(todo.createdAt) * 1000) : null
   }))
 }
 
@@ -22,7 +22,7 @@ export const addTodo = (title: string) => {
   return {
     ...result,
     completed: result.completed === 1,
-    createdAt: result.createdAt ? new Date(result.createdAt * 1000) : null
+    createdAt: result.createdAt ? new Date(Number(result.createdAt) * 1000) : null
   }
 }
 
@@ -37,7 +37,7 @@ export const updateTodo = (id: number, completed: boolean) => {
     return {
       ...result,
       completed: result.completed === 1,
-      createdAt: result.createdAt ? new Date(result.createdAt * 1000) : null
+      createdAt: result.createdAt ? new Date(Number(result.createdAt) * 1000) : null
     }
   }
   
